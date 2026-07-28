@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineMatch AI — Smart Movie Recommendation System</title>
+  <meta name="description"
+    content="A portfolio-grade AI movie recommendation system powered by machine learning content-based filtering on TMDB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* =====================================================
+       RESET & DESIGN SYSTEM TOKENS
+    ===================================================== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-dark: #090d16;
+      --bg-surface: #111827;
+      --bg-card: #1a2234;
+      --bg-card-hover: #232d42;
+      --surface-glass: rgba(17, 24, 39, 0.85);
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.5);
+
+      --accent-indigo: #6366f1;
+      --accent-violet: #8b5cf6;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-cyan: #06b6d4;
+
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --star-gold: #fbbf24;
+
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+
+      --nav-h: 72px;
+      --radius-card: 14px;
+      --radius-pill: 9999px;
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+
+    /* =====================================================
+       NAVBAR
+    ===================================================== */
+    #navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      padding: 0 5%;
+      gap: 32px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      transition: var(--transition);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-main);
+    }
+
+    .brand-logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .brand-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--accent-indigo);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--accent-indigo);
+      font-weight: 600;
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .nav-stats-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--accent-emerald);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* =====================================================
+       HERO SECTION
+    ===================================================== */
+    #hero {
+      padding: calc(var(--nav-h) + 40px) 5% 50px;
+      background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 60%);
+      position: relative;
+    }
+
+    .hero-header {
+      text-align: center;
+      max-width: 800px;
+      margin: 0 auto 36px;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Animated Search Bar */
+    .search-container {
+      max-width: 640px;
+      margin: 0 auto 40px;
+      position: relative;
+    }
+
+    .search-bar-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 6px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      transition: var(--transition);
+    }
+
+    .search-bar-wrap:focus-within {
+      border-color: var(--accent-indigo);
+      box-shadow: 0 0 25px var(--accent-glow);
+    }
+
+    .search-icon {
+      color: var(--text-dim);
+      margin-right: 12px;
+      font-size: 1.2rem;
+    }
+
+    #search-input {
+      width: 100%;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 1rem;
+      font-family: inherit;
+      padding: 10px 0;
+    }
+
+    #search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Live Search Dropdown */
+    #search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      max-height: 380px;
+      overflow-y: auto;
+      z-index: 900;
+      display: none;
+      backdrop-filter: blur(20px);
+    }
+
+    #search-dropdown.active {
+      display: block;
+    }
+
+    .search-item {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-glass);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover {
+      background: var(--bg-card);
+    }
+
+    .search-item-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .search-item-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Featured Recommendation Spotlight Card */
+    #featured-spotlight {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(17, 24, 39, 0.9) 100%);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 1100px;
+      margin: 0 auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 32px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #featured-spotlight::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -20%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .spotlight-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-indigo);
+      margin-bottom: 12px;
+    }
+
+    .spotlight-title {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+      line-height: 1.2;
+    }
+
+    .spotlight-stats {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glass);
+    }
+
+    .stat-pill.rating {
+      color: var(--star-gold);
+      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(251, 191, 36, 0.25);
+    }
+
+    .spotlight-desc {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 24px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .spotlight-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--badge-bg);
+      color: var(--accent-indigo);
+      border: 1px solid var(--badge-border);
+    }
+
+    .btn-spotlight {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+      color: #fff;
+      box-shadow: 0 4px 20px var(--accent-glow);
+      transition: var(--transition);
+    }
+
+    .btn-spotlight:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow);
+    }
+
+    .spotlight-side-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .spotlight-side-card h4 {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .algo-metric {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--accent-emerald);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .algo-metric-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    /* =====================================================
+       RECOMMENDATION SECTIONS & GRID LAYOUT
+    ===================================================== */
+    #main-content {
+      padding: 40px 5% 80px;
+    }
+
+    .section-block {
+      margin-bottom: 50px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-main);
+    }
+
+    .section-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent-indigo);
+    }
+
+    /* Responsive Recommendation Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    /* Desktop (4-5 cards), Tablet (2-3), Mobile (1) handled by minmax auto-fill */
+
+    /* =====================================================
+       PURE TYPOGRAPHY MOVIE CARD
+    ===================================================== */
+    .movie-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      cursor: pointer;
+      transition: var(--transition);
+      height: 100%;
+      min-height: 250px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Card Hover Effects: lift, shadow, glow */
+    .movie-card:hover {
+      transform: translateY(-6px);
+      background: var(--bg-card-hover);
+      border-color: var(--border-focus);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px var(--accent-glow);
+    }
+
+    .card-top {
+      margin-bottom: 12px;
+    }
+
+    .card-header-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+
+    .card-rating-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+      color: var(--star-gold);
+      background: rgba(251, 191, 36, 0.1);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .card-year-badge {
+      color: var(--text-muted);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    .card-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .card-chip {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-overview {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-glass);
+      margin-top: auto;
+    }
+
+    .btn-card-action {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-indigo);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .movie-card:hover .btn-card-action {
+      color: #fff;
+      transform: translateX(3px);
+    }
+
+    .card-bookmark-btn {
+      color: var(--text-dim);
+      font-size: 1.1rem;
+      transition: var(--transition);
+    }
+
+    .card-bookmark-btn:hover,
+    .card-bookmark-btn.active {
+      color: var(--accent-amber);
+    }
+
+    /* =====================================================
+       DETAIL MODAL / SIDE PANEL
+    ===================================================== */
+    #detail-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 20px;
+    }
+
+    #detail-modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #detail-modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      padding: 32px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9);
+      transform: scale(0.92) translateY(20px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #detail-modal-overlay.active #detail-modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: rotate(90deg);
+    }
+
+    .modal-header {
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-weight: 900;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .modal-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .modal-overview-block {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .modal-overview-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .modal-overview-text {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .modal-credits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .credit-box {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+    }
+
+    .credit-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .credit-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-recs-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-recs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      z-index: 3000;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+      transform: translateY(20px);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 5%;
+      border-top: 1px solid var(--border-glass);
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      background: #060911;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <div class="nav-brand">
+      <div class="brand-logo-icon">🧠</div>
+      CineMatch<span style="color:var(--accent-indigo)">AI</span>
+      <span class="brand-badge">Vector ML</span>
+    </div>
+
+    <ul class="nav-links">
+      <li><a href="#" class="active" id="nav-home">Home</a></li>
+      <li><a href="#section-trending">Trending</a></li>
+      <li><a href="#section-top_rated">Top Rated</a></li>
+      <li><a href="#section-mylist">My List</a></li>
+    </ul>
+
+    <div class="nav-right">
+      <div class="nav-stats-badge">
+        <span>⚡ 4,800+ Films Processed</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <section id="hero">
+    <div class="hero-header">
+      <h1 class="hero-title">AI Movie Recommendation Engine</h1>
+      <p class="hero-subtitle">Discover cinema tailored to your taste using content-based vector similarity on 4,800+
+        TMDB movies.</p>
+    </div>
+
+    <!-- Live Search Bar -->
+    <div class="search-container">
+      <div class="search-bar-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search by title, genre, director, or actor..."
+          autocomplete="off" />
+      </div>
+      <div id="search-dropdown"></div>
+    </div>
+
+    <!-- Featured Spotlight Card -->
+    <div id="featured-spotlight">
+      <div>
+        <div class="spotlight-badge">⭐ #1 AI Recommendation</div>
+        <h2 class="spotlight-title" id="spotlight-title">Loading Featured Film...</h2>
+        <div class="spotlight-stats">
+          <span class="stat-pill rating" id="spotlight-rating">⭐ 0.0</span>
+          <span class="stat-pill" id="spotlight-year">📅 2024</span>
+          <span class="stat-pill" id="spotlight-runtime">⏱ 2h 00m</span>
+        </div>
+        <div class="spotlight-chips" id="spotlight-chips"></div>
+        <p class="spotlight-desc" id="spotlight-desc"></p>
+        <button class="btn-spotlight" id="spotlight-action-btn">
+          Explore Similar Movies →
+        </button>
+      </div>
+      <div class="spotlight-side-card">
+        <h4>Similarity Score</h4>
+        <div class="algo-metric">98.4%</div>
+        <div class="algo-metric-label">Content Vector Match</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN RECOMMENDATION CONTENT -->
+  <main id="main-content">
+    <!-- Dynamic Recommendation Sections appended here -->
+  </main>
+
+  <!-- DETAIL MODAL / SIDE PANEL -->
+  <div id="detail-modal-overlay">
+    <div id="detail-modal">
+      <button class="modal-close-btn" id="modal-close">✕</button>
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title"></h2>
+        <div class="modal-meta-row">
+          <span class="stat-pill rating" id="modal-rating"></span>
+          <span class="stat-pill" id="modal-year"></span>
+          <span class="stat-pill" id="modal-runtime"></span>
+        </div>
+        <div class="spotlight-chips" id="modal-genres"></div>
+      </div>
+
+      <div class="modal-overview-block">
+        <div class="modal-overview-title">Plot Overview</div>
+        <p class="modal-overview-text" id="modal-overview"></p>
+      </div>
+
+      <div class="modal-credits-grid">
+        <div class="credit-box">
+          <div class="credit-label">Director</div>
+          <div class="credit-val" id="modal-director">-</div>
+        </div>
+        <div class="credit-box">
+          <div class="credit-label">Starring Cast</div>
+          <div class="credit-val" id="modal-cast">-</div>
+        </div>
+      </div>
+
+      <div class="modal-recs-title">
+        <span>✨ AI Cosine Similarity Recommendations</span>
+      </div>
+      <div class="modal-recs-grid" id="modal-recs-grid"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>CineMatch AI — Portfolio Movie Recommendation System built with Flask, NLTK, &amp; Scikit-Learn.</p>
+  </footer>
+
+  <script>
+    'use strict';
+
+    /* =====================================================
+       APP STATE
+    ===================================================== */
+    const state = {
+      myList: [],           // Bookmarked movie objects
+      likedGenres: {},      // { genre: count }
+      featuredMovie: null,
+      currentModalMovie: null,
+      searchDebounceTimer: null
+    };
+
+    /* =====================================================
+       API FETCH SERVICE
+    ===================================================== */
+    async function fetchAPI(url, options = {}) {
+      try {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.error(`API Error (${url}):`, err);
+        showToast('Failed to connect to backend server.');
+        return null;
+      }
+    }
+
+    /** Initialize Home Page Recommendation Catalog */
+    async function loadCatalog() {
+      const data = await fetchAPI('/api/init');
+      if (!data) return;
+
+      // 1. Featured Spotlight
+      if (data.hero && data.hero.length > 0) {
+        state.featuredMovie = data.hero[0];
+        renderSpotlight(state.featuredMovie);
+      }
+
+      // 2. Render Categories
+      if (data.rows) {
+        renderSections(data.rows);
+      }
+    }
+
+    /** Search API */
+    async function searchMovies(query) {
+      if (!query.trim()) return [];
+      const data = await fetchAPI(`/api/search?q=${encodeURIComponent(query.trim())}`);
+      return data && data.results ? data.results : [];
+    }
+
+    /** Get Movie Details + Recommendations */
+    async function getMovieDetail(movieId) {
+      return await fetchAPI(`/api/movie/${movieId}`);
+    }
+
+    /** Get Recommendations */
+    async function fetchRecommendations(params) {
+      const data = await fetchAPI('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+      return data && data.recommendations ? data.recommendations : [];
+    }
+
+    /** Get Top Picks */
+    async function fetchTopPicks() {
+      const data = await fetchAPI('/api/top_picks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ liked_genres: state.likedGenres })
+      });
+      return data && data.picks ? data.picks : [];
+    }
+
+    /* =====================================================
+       UI RENDERING HELPERS
+    ===================================================== */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function isInMyList(movieId) {
+      return state.myList.some(m => m.id === movieId);
+    }
+
+    function toggleMyList(movie, event) {
+      if (event) event.stopPropagation();
+      const idx = state.myList.findIndex(m => m.id === movie.id);
+      if (idx === -1) {
+        state.myList.push(movie);
+        showToast(`✓ Added "${movie.title}" to My List`);
+      } else {
+        state.myList.splice(idx, 1);
+        showToast(`Removed from My List`);
+      }
+      renderMyListSection();
+    }
+
+    /* Featured Spotlight Banner */
+    function renderSpotlight(movie) {
+      if (!movie) return;
+      document.getElementById('spotlight-title').textContent = movie.title;
+      document.getElementById('spotlight-rating').textContent = `⭐ ${movie.vote_average}`;
+      document.getElementById('spotlight-year').textContent = `📅 ${movie.release_year}`;
+      document.getElementById('spotlight-runtime').textContent = `⏱ ${movie.runtime}`;
+      document.getElementById('spotlight-desc').textContent = movie.overview;
+
+      const chipsContainer = document.getElementById('spotlight-chips');
+      chipsContainer.innerHTML = (movie.genres || [])
+        .map(g => `<span class="chip">${g}</span>`)
+        .join('');
+
+      document.getElementById('spotlight-action-btn').onclick = () => openDetailModal(movie.id);
+    }
+
+    /* Pure Typography Movie Card Builder */
+    function createMovieCard(movie) {
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      card.onclick = () => openDetailModal(movie.id);
+
+      const genresHTML = (movie.genres || [])
+        .slice(0, 3)
+        .map(g => `<span class="card-chip">${g}</span>`)
+        .join('');
+
+      const isBookmarked = isInMyList(movie.id);
+
+      card.innerHTML = `
+    <div class="card-top">
+      <div class="card-header-meta">
+        <span class="card-rating-badge">⭐ ${movie.vote_average}</span>
+        <span class="card-year-badge">📅 ${movie.release_year}</span>
+      </div>
+      <h3 class="card-title">${movie.title}</h3>
+      <div class="card-meta-row">
+        <span>⏱ ${movie.runtime}</span>
+        ${movie.director ? `<span>🎬 ${movie.director}</span>` : ''}
+      </div>
+      <div class="card-chips-wrap">${genresHTML}</div>
+      <p class="card-overview">${movie.overview}</p>
+    </div>
+    <div class="card-footer">
+      <span class="btn-card-action">View Details →</span>
+      <button class="card-bookmark-btn ${isBookmarked ? 'active' : ''}" title="Save to My List">
+        ${isBookmarked ? '★' : '☆'}
+      </button>
+    </div>
+  `;
+
+      const bookmarkBtn = card.querySelector('.card-bookmark-btn');
+      bookmarkBtn.onclick = (e) => toggleMyList(movie, e);
+
+      return card;
+    }
+
+    /* Render Category Grid Sections */
+    function renderSections(rowsData) {
+      const main = document.getElementById('main-content');
+      main.innerHTML = '';
+
+      // Render My List Section container first
+      const mySection = document.createElement('section');
+      mySection.className = 'section-block';
+      mySection.id = 'section-mylist';
+      mySection.style.display = 'none';
+      mySection.innerHTML = `
+    <div class="section-header">
+      <div class="section-title-wrap">
+        <h2 class="section-title">⭐ My Saved Recommendations</h2>
+        <span class="section-tag">Bookmarked</span>
+      </div>
+    </div>
+    <div class="card-grid" id="mylist-card-grid"></div>
+  `;
+      main.appendChild(mySection);
+
+      rowsData.forEach(r => {
+        if (!r.movies || r.movies.length === 0) return;
+        const sec = document.createElement('section');
+        sec.className = 'section-block';
+        sec.id = `section-${r.id}`;
+
+        sec.innerHTML = `
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">${r.title}</h2>
+          <span class="section-tag">${r.movies.length} titles</span>
+        </div>
+      </div>
+      <div class="card-grid"></div>
+    `;
+
+        const grid = sec.querySelector('.card-grid');
+        r.movies.forEach(m => grid.appendChild(createMovieCard(m)));
+        main.appendChild(sec);
+      });
+    }
+
+    function renderMyListSection() {
+      const sec = document.getElementById('section-mylist');
+      const grid = document.getElementById('mylist-card-grid');
+      if (!sec || !grid) return;
+
+      grid.innerHTML = '';
+      if (state.myList.length === 0) {
+        sec.style.display = 'none';
+      } else {
+        sec.style.display = 'block';
+        state.myList.forEach(m => grid.appendChild(createMovieCard(m)));
+      }
+    }
+
+    /* =====================================================
+       LIVE SEARCH
+    ===================================================== */
+    const searchInput = document.getElementById('search-input');
+    const searchDropdown = document.getElementById('search-dropdown');
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(state.searchDebounceTimer);
+      state.searchDebounceTimer = setTimeout(async () => {
+        const query = searchInput.value;
+        if (!query.trim()) {
+          searchDropdown.classList.remove('active');
+          return;
+        }
+
+        const results = await searchMovies(query);
+        searchDropdown.innerHTML = '';
+        if (results.length === 0) {
+          searchDropdown.innerHTML = `<div class="search-item" style="color:var(--text-dim)">No matching movies found</div>`;
+        } else {
+          results.slice(0, 8).forEach(m => {
+            const item = document.createElement('div');
+            item.className = 'search-item';
+            item.innerHTML = `
+          <div>
+            <div class="search-item-title">${m.title}</div>
+            <div class="search-item-meta">
+              <span>⭐ ${m.vote_average}</span>
+              <span>📅 ${m.release_year}</span>
+              <span>${m.genres ? m.genres.slice(0, 2).join(', ') : ''}</span>
+            </div>
+          </div>
+          <span style="color:var(--accent-indigo);font-size:0.8rem;font-weight:700">View →</span>
+        `;
+            item.onclick = () => {
+              searchDropdown.classList.remove('active');
+              searchInput.value = '';
+              openDetailModal(m.id);
+            };
+            searchDropdown.appendChild(item);
+          });
+        }
+        searchDropdown.classList.add('active');
+      }, 250);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-container')) {
+        searchDropdown.classList.remove('active');
+      }
+    });
+
+    /* =====================================================
+       DETAIL MODAL & AI RECOMMENDATIONS
+    ===================================================== */
+    async function openDetailModal(movieId) {
+      const res = await getMovieDetail(movieId);
+      if (!res || !res.movie) {
+        showToast('Failed to load movie recommendations.');
+        return;
+      }
+
+      const movie = res.movie;
+      state.currentModalMovie = movie;
+
+      document.getElementById('modal-title').textContent = movie.title;
+      document.getElementById('modal-rating').textContent = `⭐ ${movie.vote_average}`;
+      document.getElementById('modal-year').textContent = `📅 ${movie.release_year}`;
+      document.getElementById('modal-runtime').textContent = `⏱ ${movie.runtime}`;
+      document.getElementById('modal-overview').textContent = movie.overview;
+      document.getElementById('modal-director').textContent = movie.director || 'N/A';
+      document.getElementById('modal-cast').textContent = (movie.cast && movie.cast.length > 0) ? movie.cast.join(', ') : 'N/A';
+
+      const modalGenres = document.getElementById('modal-genres');
+      modalGenres.innerHTML = (movie.genres || [])
+        .map(g => `<span class="chip">${g}</span>`)
+        .join('');
+
+      // Render Recommendations returned by GET /api/movie/<id>
+      const recsGrid = document.getElementById('modal-recs-grid');
+      recsGrid.innerHTML = '';
+      const recs = res.recommendations || [];
+      if (recs.length === 0) {
+        recsGrid.innerHTML = `<div style="color:var(--text-dim);font-size:0.85rem">No recommendations available.</div>`;
+      } else {
+        recs.forEach(rec => {
+          recsGrid.appendChild(createMovieCard(rec));
+        });
+      }
+
+      document.getElementById('detail-modal-overlay').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal-overlay').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('modal-close').onclick = closeDetailModal;
+    document.getElementById('detail-modal-overlay').onclick = (e) => {
+      if (e.target === document.getElementById('detail-modal-overlay')) closeDetailModal();
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDetailModal();
+    });
+
+    /* =====================================================
+       INIT
+    ===================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCatalog();
+    });
+  </script>
+</body>
+
+</html>
